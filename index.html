@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Premium Product Image Generator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .loader {
+            border: 3px solid rgba(255,255,255,0.1);
+            border-radius: 50%;
+            border-top: 3px solid #60A5FA;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="bg-slate-900 text-white min-h-screen flex flex-col items-center justify-center p-4 relative overflow-hidden">
+
+    <!-- Background Decoration -->
+    <div class="absolute top-0 left-0 w-full h-full overflow-hidden -z-10">
+        <div class="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-blue-600 rounded-full mix-blend-multiply filter blur-[128px] opacity-20"></div>
+        <div class="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-purple-600 rounded-full mix-blend-multiply filter blur-[128px] opacity-20"></div>
+    </div>
+
+    <div class="w-full max-w-4xl glass-panel rounded-2xl p-6 md:p-10 shadow-2xl border border-slate-700">
+        
+        <header class="text-center mb-8">
+            <h1 class="text-3xl md:text-4xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-purple-400 mb-2">
+                Premium Image Studio
+            </h1>
+            <p class="text-slate-400 text-sm md:text-base">
+                Generate hyper-realistic product photography instantly.
+            </p>
+        </header>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            
+            <!-- Controls Section -->
+            <div class="flex flex-col space-y-6">
+                <div>
+                    <label class="block text-slate-300 text-sm font-semibold mb-2">Image Prompt</label>
+                    <textarea id="promptInput" rows="6" class="w-full bg-slate-800/50 border border-slate-600 rounded-lg p-3 text-slate-200 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none transition resize-none" placeholder="Enter product description...">A hyper-realistic, premium product photography shot of a sleek, black industrial Dual-Mode LED Display Player box. The device features a brushed metal texture with a matte black finish. It has various rear ports including Ethernet, HDMI, USB, Audio, and metallic antenna connectors with gold accents. Dramatic studio lighting with soft reflections, dark blurred high-tech office background, 8k resolution, highly detailed, professional look. Angled isometric view similar to high-end audio equipment.</textarea>
+                </div>
+
+                <button id="generateBtn" onclick="generateImage()" class="group relative w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold py-3 px-6 rounded-lg transition-all duration-200 transform active:scale-[0.98] shadow-lg shadow-blue-900/30 flex items-center justify-center gap-2">
+                    <span id="btnText">Generate Premium Image</span>
+                    <i class="fas fa-magic group-hover:rotate-12 transition-transform"></i>
+                    <div id="btnLoader" class="loader hidden"></div>
+                </button>
+                
+                <div class="bg-slate-800/30 rounded-lg p-4 border border-slate-700/50">
+                    <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Pro Tips</h3>
+                    <ul class="text-xs text-slate-500 space-y-1 list-disc list-inside">
+                        <li>Keywords like "Studio lighting" and "8k resolution" improve quality.</li>
+                        <li>Mention materials like "Brushed metal" or "Matte finish".</li>
+                        <li>Keep the description specific to the device geometry.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Preview Section -->
+            <div class="flex flex-col h-full min-h-[300px] bg-slate-950/50 rounded-xl border border-slate-800 relative group overflow-hidden items-center justify-center">
+                
+                <!-- Placeholder State -->
+                <div id="placeholderState" class="text-center p-6 transition-opacity duration-300">
+                    <div class="w-16 h-16 bg-slate-800 rounded-full flex items-center justify-center mx-auto mb-4 text-slate-600">
+                        <i class="fas fa-image text-2xl"></i>
+                    </div>
+                    <p class="text-slate-500 text-sm">Your generated masterpiece will appear here.</p>
+                </div>
+
+                <!-- Loading State -->
+                <div id="loadingState" class="absolute inset-0 flex flex-col items-center justify-center bg-slate-900/90 z-20 hidden">
+                    <div class="loader w-10 h-10 border-4 border-t-blue-500 mb-4"></div>
+                    <p class="text-blue-400 text-sm animate-pulse">Rendering pixels...</p>
+                </div>
+
+                <!-- Result Image -->
+                <img id="resultImage" class="w-full h-full object-contain hidden transition-opacity duration-500 opacity-0" alt="Generated Product Image">
+                
+                <!-- Action Bar (Download) -->
+                <div id="actionBar" class="absolute bottom-4 right-4 flex gap-2 translate-y-20 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-300">
+                     <button onclick="downloadImage()" class="bg-white/10 hover:bg-white/20 backdrop-blur-md text-white p-2 rounded-lg border border-white/10 shadow-lg transition" title="Download Image">
+                        <i class="fas fa-download"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Error Toast -->
+    <div id="toast" class="fixed bottom-5 left-1/2 transform -translate-x-1/2 bg-red-500/90 backdrop-blur-sm text-white px-6 py-3 rounded-full shadow-xl translate-y-20 opacity-0 transition-all duration-300 flex items-center gap-2 z-50">
+        <i class="fas fa-exclamation-circle"></i>
+        <span id="toastMsg">Something went wrong</span>
+    </div>
+
+    <script>
+        const apiKey = ""; // Runtime environment will provide key
+
+        async function generateImage() {
+            const prompt = document.getElementById('promptInput').value.trim();
+            if (!prompt) {
+                showToast("Please enter a description first.");
+                return;
+            }
+
+            const generateBtn = document.getElementById('generateBtn');
+            const btnText = document.getElementById('btnText');
+            const btnLoader = document.getElementById('btnLoader');
+            const loadingState = document.getElementById('loadingState');
+            const placeholderState = document.getElementById('placeholderState');
+            const resultImage = document.getElementById('resultImage');
+            const actionBar = document.getElementById('actionBar');
+
+            // UI Loading State
+            generateBtn.disabled = true;
+            generateBtn.classList.add('opacity-75', 'cursor-not-allowed');
+            btnText.textContent = "Generating...";
+            btnLoader.classList.remove('hidden');
+            loadingState.classList.remove('hidden');
+            resultImage.classList.add('hidden');
+            placeholderState.classList.add('hidden');
+            actionBar.classList.remove('opacity-100', 'translate-y-0'); // Hide actions
+
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/imagen-4.0-generate-001:predict?key=${apiKey}`;
+            // Ensure payload structure is correct for the predict endpoint
+            const payload = {
+                instances: [
+                    { prompt: prompt }
+                ],
+                parameters: {
+                    sampleCount: 1
+                }
+            };
+
+            let retries = 0;
+            const maxRetries = 3;
+            const backoffDelays = [1000, 2000, 4000];
+
+            const fetchWithRetry = async () => {
+                try {
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        let errorMessage = `Error: ${response.status}`;
+                        try {
+                            const errorData = await response.json();
+                            if(errorData.error && errorData.error.message) {
+                                errorMessage = errorData.error.message;
+                            }
+                        } catch(e) {
+                            // cannot parse json
+                        }
+                        throw new Error(errorMessage);
+                    }
+
+                    const data = await response.json();
+                    
+                    if (data.predictions && data.predictions[0] && data.predictions[0].bytesBase64Encoded) {
+                        const base64Image = data.predictions[0].bytesBase64Encoded;
+                        const imageUrl = `data:image/png;base64,${base64Image}`;
+                        
+                        // Success UI
+                        resultImage.src = imageUrl;
+                        resultImage.classList.remove('hidden');
+                        // Slight delay to allow DOM render before fading in
+                        setTimeout(() => resultImage.classList.remove('opacity-0'), 50);
+                        loadingState.classList.add('hidden');
+                    } else {
+                         throw new Error("No image data received from API.");
+                    }
+
+                } catch (error) {
+                    console.error("Attempt " + (retries + 1) + " failed:", error);
+                    if (retries < maxRetries) {
+                        await new Promise(resolve => setTimeout(resolve, backoffDelays[retries]));
+                        retries++;
+                        await fetchWithRetry();
+                    } else {
+                        console.error("All retries failed:", error);
+                        loadingState.classList.add('hidden');
+                        placeholderState.classList.remove('hidden');
+                        // Show more descriptive error in toast
+                        showToast(`Failed: ${error.message.substring(0, 50)}...`);
+                    }
+                }
+            };
+
+            await fetchWithRetry();
+
+            // Reset Button UI
+            generateBtn.disabled = false;
+            generateBtn.classList.remove('opacity-75', 'cursor-not-allowed');
+            btnText.textContent = "Generate Premium Image";
+            btnLoader.classList.add('hidden');
+        }
+
+        function downloadImage() {
+            const img = document.getElementById('resultImage');
+            if (img && img.src) {
+                const link = document.createElement('a');
+                link.href = img.src;
+                link.download = 'premium-product-design.png';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                showToast("Image downloaded!", "bg-green-500/90");
+            }
+        }
+
+        function showToast(message, bgClass = "bg-red-500/90") {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toastMsg');
+            
+            toast.className = `fixed bottom-5 left-1/2 transform -translate-x-1/2 ${bgClass} backdrop-blur-sm text-white px-6 py-3 rounded-full shadow-xl flex items-center gap-2 z-50 transition-all duration-300 translate-y-0 opacity-100`;
+            toastMsg.textContent = message;
+
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 5000); // Increased duration to read error
+        }
+    </script>
+</body>
+</html>
